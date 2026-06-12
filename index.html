@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ガチクラス</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* カスタムフォントと基本設定 */
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #fcfaf8;
+            color: #333;
+        }
+
+        /* 横スクロール（マーキー）のアニメーション設定 */
+        .marquee-container {
+            overflow: hidden;
+            white-space: nowrap;
+            width: 100%;
+            padding: 24px 0;
+            background: rgba(255, 255, 255, 0.85); /* 背景を少し透過させて読みやすく */
+            margin-bottom: 30px;
+        }
+        .marquee-content {
+            display: inline-block;
+            /* 速度を35sに調整し、遅すぎず早すぎない絶妙なテンポにしました */
+            animation: marquee 35s linear infinite;
+        }
+        .marquee-content:hover {
+            animation-play-state: paused; /* マウスホバーで一時停止 */
+        }
+        @keyframes marquee {
+            0% { transform: translateX(100vw); }
+            100% { transform: translateX(-100%); }
+        }
+
+        /* 【修正】ホーム画面の背景設定（方法1：全体を表示する contain 設定） */
+        #view-home {
+            background-image: url('bg.png'); /* 添付の背景画像 */
+            background-size: contain;       /* 画像を縮小して全体が必ず画面に収まるようにする */
+            background-repeat: no-repeat;   /* 画像が繰り返し並ばないように固定 */
+            background-color: #e5e5e5;      /* 画面比率によって生まれる左右・上下の余白を画像のグレーに合わせる */
+            background-position: center top;/* 画像の配置基準を中央・上端に設定 */
+            min-height: calc(100vh - 64px);
+            padding-top: 60px;
+        }
+
+        /* 画面切り替え用の非表示クラス */
+        .hidden-view {
+            display: none !important;
+        }
+
+        /* タブの選択状態 */
+        .tab-active {
+            color: #ef4444; /* red-500 */
+            border-bottom: 2px solid #ef4444;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <header class="bg-white shadow-sm h-16 flex items-center justify-between px-8 sticky top-0 z-50">
+        <div class="text-red-500 font-bold text-2xl cursor-pointer" onclick="navigate('home')">ガチクラス</div>
+        
+        <nav class="flex space-x-8 text-sm font-medium text-gray-500 h-full">
+            <button onclick="navigate('home')" id="tab-home" class="h-full px-2 hover:text-red-500 transition">ホーム</button>
+            <button onclick="navigate('board')" id="tab-board" class="h-full px-2 hover:text-red-500 transition">やってみたいボード</button>
+            <button onclick="navigate('calendar')" id="tab-calendar" class="h-full px-2 hover:text-red-500 transition">企画カレンダー</button>
+            <button onclick="navigate('quest')" id="tab-quest" class="h-full px-2 hover:text-red-500 transition">クエストボード</button>
+        </nav>
+
+        <div class="flex items-center space-x-2 cursor-pointer hover:bg-gray-100 p-2 rounded-full transition" onclick="navigate('mypage')">
+            <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center text-xs">👤</div>
+            <span class="text-sm font-medium">山田 花子</span>
+        </div>
+    </header>
+
+    <main class="flex-grow">
+        
+        <section id="view-home" class="hidden-view">
+            <div class="max-w-6xl mx-auto">
+                <h2 class="text-2xl font-bold text-white bg-red-600 inline-block px-4 py-1 mb-4 ml-6 rounded shadow-md">みんなの「やってみたい」</h2>
+                <div class="marquee-container shadow-lg">
+                    <div class="marquee-content flex gap-8 px-6" id="home-board-marquee">
+                        </div>
+                </div>
+
+                <h2 class="text-2xl font-bold text-white bg-red-600 inline-block px-4 py-1 mb-4 ml-6 mt-12 rounded shadow-md">挑戦を待つクエスト</h2>
+                <div class="marquee-container shadow-lg">
+                    <div class="marquee-content flex gap-8 px-6" id="home-quest-marquee">
+                        </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-board" class="hidden-view max-w-6xl mx-auto py-10 px-4">
+            <div class="flex justify-between items-center mb-8">
+                <h1 class="text-2xl font-bold">やってみたいボード</h1>
+                <button class="bg-red-400 hover:bg-red-500 text-white px-6 py-2 rounded-full font-medium shadow transition">
+                    ＋ 新しく投稿する
+                </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="board-grid">
+                </div>
+        </section>
+
+        <section id="view-calendar" class="hidden-view max-w-6xl mx-auto py-10 px-4">
+            <div class="flex justify-between items-center mb-8">
+                <h1 class="text-2xl font-bold">企画カレンダー</h1>
+                <button class="bg-red-400 hover:bg-red-500 text-white px-6 py-2 rounded-full font-medium shadow transition">
+                    ＋ 企画を追加
+                </button>
+            </div>
+            <div class="bg-white rounded-xl shadow border border-gray-100 p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <button class="text-gray-400 hover:text-gray-700">＜</button>
+                    <h2 class="text-xl font-bold">2026年 6月</h2>
+                    <button class="text-gray-400 hover:text-gray-700">＞</button>
+                </div>
+                <div class="grid grid-cols-7 gap-px bg-gray-200 border border-gray-200">
+                    <div class="bg-white p-2 text-center text-red-500 text-sm">日</div>
+                    <div class="bg-white p-2 text-center text-gray-700 text-sm">月</div>
+                    <div class="bg-white p-2 text-center text-gray-700 text-sm">火</div>
+                    <div class="bg-white p-2 text-center text-gray-700 text-sm">水</div>
+                    <div class="bg-white p-2 text-center text-gray-700 text-sm">木</div>
+                    <div class="bg-white p-2 text-center text-gray-700 text-sm">金</div>
+                    <div class="bg-white p-2 text-center text-blue-500 text-sm">土</div>
+                    
+                    <div class="bg-white min-h-[100px] p-2"></div>
+                    <div class="bg-white min-h-[100px] p-2">1</div>
+                    <div class="bg-white min-h-[100px] p-2">2</div>
+                    <div class="bg-white min-h-[100px] p-2">3</div>
+                    <div class="bg-white min-h-[100px] p-2">4</div>
+                    <div class="bg-white min-h-[100px] p-2">5</div>
+                    <div class="bg-white min-h-[100px] p-2 text-blue-500">6</div>
+
+                    <div class="bg-white min-h-[100px] p-2 text-red-500">7</div>
+                    <div class="bg-white min-h-[100px] p-2 relative">
+                        8<div class="bg-blue-400 text-white text-xs p-1 rounded mt-1 truncate cursor-pointer" onclick="showDetail('映画鑑賞会')">映画鑑賞会</div>
+                    </div>
+                    <div class="bg-white min-h-[100px] p-2 relative">
+                        9<div class="bg-red-400 text-white text-xs p-1 rounded mt-1 truncate cursor-pointer" onclick="showDetail('プログラミング勉強会')">プログラミング勉強会</div>
+                    </div>
+                    <div class="bg-white min-h-[100px] p-2">10</div>
+                    <div class="bg-white min-h-[100px] p-2">11</div>
+                    <div class="bg-white min-h-[100px] p-2 text-red-500 font-bold bg-red-50 rounded-full w-8 h-8 flex items-center justify-center m-1">12</div>
+                    <div class="bg-white min-h-[100px] p-2 text-blue-500">13</div>
+                    
+                    <div class="bg-white min-h-[100px] p-2 text-red-500">14</div>
+                    <div class="bg-white min-h-[100px] p-2 relative">
+                        15<div class="bg-orange-300 text-white text-xs p-1 rounded mt-1 truncate cursor-pointer" onclick="showDetail('進路相談会')">進路相談会</div>
+                    </div>
+                    <div class="bg-white min-h-[100px] p-2">16</div>
+                    <div class="bg-white min-h-[100px] p-2">17</div>
+                    <div class="bg-white min-h-[100px] p-2 relative">
+                        18<div class="bg-purple-400 text-white text-xs p-1 rounded mt-1 truncate cursor-pointer" onclick="showDetail('バンド練習')">バンド練習</div>
+                    </div>
+                    <div class="bg-white min-h-[100px] p-2">19</div>
+                    <div class="bg-white min-h-[100px] p-2 text-blue-500">20</div>
+                    
+                    <div class="bg-white min-h-[100px] p-2 text-red-500">21</div>
+                    <div class="bg-white min-h-[100px] p-2">22</div>
+                    <div class="bg-white min-h-[100px] p-2">23</div>
+                    <div class="bg-white min-h-[100px] p-2">24</div>
+                    <div class="bg-white min-h-[100px] p-2 relative">
+                        25<div class="bg-green-400 text-white text-xs p-1 rounded mt-1 truncate cursor-pointer" onclick="showDetail('スポーツ大会')">スポーツ大会</div>
+                    </div>
+                    <div class="bg-white min-h-[100px] p-2">26</div>
+                    <div class="bg-white min-h-[100px] p-2 text-blue-500">27</div>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-quest" class="hidden-view max-w-6xl mx-auto py-10 px-4">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h1 class="text-2xl font-bold mb-2">クエストボード</h1>
+                    <p class="text-sm text-gray-500">学外のコンテストや挑戦の場をまとめたボード。</p>
+                </div>
+                <button class="bg-red-400 hover:bg-red-500 text-white px-6 py-2 rounded-full font-medium shadow transition">
+                    ＋ クエストを追加
+                </button>
+            </div>
+            
+            <div class="flex space-x-2 mb-8 overflow-x-auto pb-2">
+                <span class="bg-red-500 text-white px-4 py-1 rounded-full text-sm cursor-pointer">すべて</span>
+                <span class="bg-white border border-gray-200 text-gray-600 px-4 py-1 rounded-full text-sm cursor-pointer hover:bg-gray-50">ビジネス</span>
+                <span class="bg-white border border-gray-200 text-gray-600 px-4 py-1 rounded-full text-sm cursor-pointer hover:bg-gray-50">テクノロジー</span>
+                <span class="bg-white border border-gray-200 text-gray-600 px-4 py-1 rounded-full text-sm cursor-pointer hover:bg-gray-50">英語・国際</span>
+                <span class="bg-white border border-gray-200 text-gray-600 px-4 py-1 rounded-full text-sm cursor-pointer hover:bg-gray-50">アート・クリエイティブ</span>
+                <span class="bg-white border border-gray-200 text-gray-600 px-4 py-1 rounded-full text-sm cursor-pointer hover:bg-gray-50">社会課題</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="quest-grid">
+                </div>
+        </section>
+
+        <section id="view-detail" class="hidden-view max-w-4xl mx-auto py-10 px-4">
+            <button onclick="navigate('board')" class="text-gray-500 hover:text-gray-800 mb-6 flex items-center">
+                ＜ 戻る
+            </button>
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-8">
+                <h1 id="detail-title" class="text-3xl font-bold mb-4">タイトル</h1>
+                <p id="detail-desc" class="text-gray-600 leading-relaxed mb-8">説明文がここに入ります。</p>
+                <div class="border-t border-gray-100 pt-6 flex justify-between items-center">
+                    <div>
+                        <p class="text-sm text-gray-400 mb-1">参加メンバー</p>
+                        <div class="flex -space-x-2">
+                            <div class="w-8 h-8 rounded-full bg-blue-200 border-2 border-white"></div>
+                            <div class="w-8 h-8 rounded-full bg-green-200 border-2 border-white"></div>
+                            <div class="w-8 h-8 rounded-full bg-yellow-200 border-2 border-white"></div>
+                        </div>
+                    </div>
+                    <button class="bg-red-400 hover:bg-red-500 text-white px-8 py-3 rounded-full font-bold shadow-md transition transform hover:scale-105">
+                        参加する！
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-mypage" class="hidden-view max-w-4xl mx-auto py-10 px-4">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-8 text-center">
+                <div class="w-24 h-24 bg-green-100 rounded-full mx-auto flex items-center justify-center text-4xl mb-4">👤</div>
+                <h1 class="text-2xl font-bold mb-2">山田 花子</h1>
+                <p class="text-gray-500 mb-8">高校2年生 / ガチクラス所属</p>
+                
+                <h3 class="text-left font-bold text-lg mb-4 border-b pb-2">参加中の企画・クエスト</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
+                    <div class="p-4 border rounded-lg cursor-pointer hover:shadow" onclick="showDetail('文化祭でカフェやりたい')">☕️ 文化祭でカフェやりたい</div>
+                    <div class="p-4 border rounded-lg cursor-pointer hover:shadow" onclick="showDetail('高校生プログラミングコンテスト')">💻 高校生プログラミングコンテスト</div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- データの定義 ---
+        const boardData = [
+            { title: '文化祭でカフェやりたい', desc: '手作りスイーツとドリンクを販売するカフェを文化祭で出店したいです！', count: 15, date: '2025/06/20 (金)' },
+            { title: '放課後バンド練習', desc: 'コピー曲を中心に、ゆるく楽しく練習したい！初心者も大歓迎です！', count: 8, date: '2025/05/31 (土)' },
+            { title: 'プログラミング勉強会', desc: 'WebアプリやゲームをAIと一緒に学びたいです。週1で集まって進めていきましょう！', count: 23, date: '2025/06/30 (月)' },
+            { title: '高校生向け進路相談会を開きたい', desc: '大学生や社会人の先輩を招いて、進路のリアルな話を聞ける場を作りたいです。', count: 12, date: '2025/06/15 (日)' },
+            { title: '映画鑑賞会を開催したい', desc: 'みんなで映画を観て、感想を語り合う会をやってみたいです！', count: 10, date: '2025/06/08 (日)' },
+            { title: '校内スポーツ大会を企画したい', desc: 'クラス対抗でバスケやドッジボール大会をやりたい！みんなで盛り上がろう！', count: 18, date: '2025/06/25 (水)' }
+        ];
+
+        const questData = [
+            { type: 'ビジネス', tagClass: 'bg-red-100 text-red-600', title: '全国高校生ビジネスコンテスト2025', org: '経済産業省', desc: '高校生が社会課題をビジネスで解決するアイデアを競うコンテスト。チームで参加可能！', count: 7, date: '2025/07/31 (木)' },
+            { type: 'テクノロジー', tagClass: 'bg-blue-100 text-blue-600', title: '高校生プログラミングコンテスト', org: '情報処理学会', desc: 'アプリ・ゲーム・AIなど自由なテーマで作品を制作して応募。個人・チーム両方OK。', count: 11, date: '2025/08/15 (金)' },
+            { type: '英語・国際', tagClass: 'bg-green-100 text-green-600', title: '高校生スピーチコンテスト', org: '文部科学省', desc: '社会問題や未来について自分の考えを英語でスピーチ。海外研修の機会あり！', count: 4, date: '2025/06/30 (月)' },
+            { type: 'アート・クリエイティブ', tagClass: 'bg-yellow-100 text-yellow-600', title: '全国高校生写真コンテスト', org: '朝日新聞社', desc: '「日常の一瞬」をテーマに写真を応募。スマホ撮影でも参加OK！', count: 6, date: '2025/07/20 (日)' },
+            { type: '社会課題', tagClass: 'bg-purple-100 text-purple-600', title: '高校生SDGsアイデアソン', org: 'UNDP Japan', desc: 'SDGsの課題解決アイデアをチームで考えるハッカソン形式のイベント。', count: 9, date: '2025/08/01 (金)' },
+            { type: 'ビジネス', tagClass: 'bg-red-100 text-red-600', title: '高校生起業家育成プログラム', org: 'Startup Weekend', desc: '54時間でビジネスを立ち上げる体験型プログラム。メンターのサポートあり。', count: 5, date: '2025/09/01 (月)' }
+        ];
+
+        // --- カード生成関数（添付画像の形・レイアウトに完全準拠） ---
+        function createBoardCard(item) {
+            return `
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 flex flex-col justify-between cursor-pointer hover:shadow-md transition" onclick="showDetail('${item.title}')">
+                <div class="mb-4">
+                    <h3 class="font-bold text-[22px] mb-2 text-gray-800 leading-snug">${item.title}</h3>
+                    <p class="text-[15px] text-gray-500 whitespace-normal leading-relaxed">${item.desc}</p>
+                </div>
+                <div class="flex items-center space-x-4 pt-4 border-t border-gray-100">
+                    <span class="text-red-500 border border-red-200 rounded-full px-4 py-1.5 text-xs font-bold bg-red-50/50 flex items-center shrink-0">
+                        <span class="mr-1 text-xs">❤️</span>やりたい！${item.count}人
+                    </span>
+                    <div class="flex -space-x-1.5 items-center shrink-0">
+                        <div class="w-7 h-7 rounded-full bg-blue-200 border border-white shadow-sm"></div>
+                        <div class="w-7 h-7 rounded-full bg-green-200 border border-white shadow-sm"></div>
+                        <div class="w-7 h-7 rounded-full bg-yellow-200 border border-white shadow-sm text-[10px] flex items-center justify-center font-bold text-gray-500">+</div>
+                    </div>
+                    <div class="text-[13px] text-gray-400 flex items-center font-medium ml-2 whitespace-nowrap">
+                        <span class="mr-1 text-sm">📅</span>締切: ${item.date}
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function createQuestCard(item) {
+            return `
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 flex flex-col justify-between cursor-pointer hover:shadow-md transition border-t-[5px]" style="border-top-color: ${getQuestColor(item.type)};" onclick="showDetail('${item.title}')">
+                <div class="mb-4">
+                    <span class="${item.tagClass} text-[11px] font-bold px-2.5 py-0.5 rounded-full mb-2 inline-block">${item.type}</span>
+                    <h3 class="font-bold text-[22px] mb-1 text-gray-800 leading-snug">${item.title}</h3>
+                    <p class="text-xs text-gray-400 mb-3">${item.org}</p>
+                    <p class="text-[15px] text-gray-500 whitespace-normal leading-relaxed">${item.desc}</p>
+                </div>
+                <div class="flex items-center space-x-4 pt-4 border-t border-gray-100">
+                    <span class="text-red-500 border border-red-200 rounded-full px-4 py-1.5 text-xs font-bold bg-red-50/50 flex items-center shrink-0">
+                        <span class="mr-1 text-xs">❤️</span>やりたい！${item.count}人
+                    </span>
+                    <div class="flex -space-x-1.5 items-center shrink-0">
+                        <div class="w-7 h-7 rounded-full bg-blue-300 border border-white shadow-sm"></div>
+                        <div class="w-7 h-7 rounded-full bg-indigo-900 border border-white shadow-sm"></div>
+                        <div class="w-7 h-7 rounded-full bg-blue-100 border border-white shadow-sm text-[10px] flex items-center justify-center font-bold text-gray-500"></div>
+                    </div>
+                    <div class="text-[13px] text-gray-400 flex items-center font-medium ml-2 whitespace-nowrap">
+                        <span class="mr-1 text-sm">📅</span>締切: ${item.date}
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function getQuestColor(type) {
+            const colors = { 'ビジネス': '#ef4444', 'テクノロジー': '#3b82f6', '英語・国際': '#22c55e', 'アート・クリエイティブ': '#eab308', '社会課題': '#a855f7' };
+            return colors[type] || '#ccc';
+        }
+
+        // --- 初期化処理 ---
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('board-grid').innerHTML = boardData.map(createBoardCard).join('');
+            document.getElementById('quest-grid').innerHTML = questData.map(createQuestCard).join('');
+            
+            // マーキー用の幅（500px）を設定
+            const modifyForMarquee = (html) => html.replace(/<div class="bg-white/, '<div style="width: 500px; white-space: normal;" class="bg-white inline-block mx-4 shadow-md');
+            
+            let boardMarqueeHtml = boardData.map(item => modifyForMarquee(createBoardCard(item))).join('');
+            document.getElementById('home-board-marquee').innerHTML = boardMarqueeHtml + boardMarqueeHtml;
+
+            let questMarqueeHtml = questData.map(item => modifyForMarquee(createQuestCard(item))).join('');
+            document.getElementById('home-quest-marquee').innerHTML = questMarqueeHtml + questMarqueeHtml;
+
+            navigate('home');
+        });
+
+        // --- 画面遷移のロジック ---
+        const views = ['home', 'board', 'calendar', 'quest', 'detail', 'mypage'];
+        
+        function navigate(targetView) {
+            window.scrollTo(0, 0);
+            views.forEach(view => {
+                document.getElementById(`view-${view}`).classList.add('hidden-view');
+                const tab = document.getElementById(`tab-${view}`);
+                if(tab) {
+                    tab.classList.remove('tab-active');
+                    tab.classList.add('text-gray-500');
+                }
+            });
+
+            document.getElementById(`view-${targetView}`).classList.remove('hidden-view');
+            const activeTab = document.getElementById(`tab-${targetView}`);
+            if(activeTab) {
+                activeTab.classList.remove('text-gray-500');
+                activeTab.classList.add('tab-active');
+            }
+        }
+
+        function showDetail(title) {
+            const item = boardData.find(d => d.title === title) || questData.find(d => d.title === title);
+            if (item) {
+                document.getElementById('detail-title').innerText = item.title;
+                document.getElementById('detail-desc').innerText = item.desc;
+                navigate('detail');
+            }
+        }
+    </script>
+</body>
+</html>
